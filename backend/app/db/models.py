@@ -193,6 +193,10 @@ class Run(Base):
     cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
     llm_calls: Mapped[int] = mapped_column(Integer, default=0)
     mcp_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Fernet ciphertext of {"vnc_password": ...} for the live view. Kept out
+    # of `payload` and `live_view_url` so the password is never stored in
+    # plaintext; cleared when the run leaves PROVISIONING/RUNNING.
+    live_view_secret: Mapped[bytes | None] = mapped_column(nullable=True)
     # Full Pydantic Run, serialized. Includes step_executions, cost, etc.
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
