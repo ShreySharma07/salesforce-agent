@@ -12,13 +12,15 @@ from __future__ import annotations
 import asyncio
 import importlib
 import json
+import secrets
 
 from app.db.base import get_sessionmaker
 from app.db.models import Run as RunOrm
 from app.services.sandbox import SandboxHandle
 from tests.test_phase_1b5 import MockRunner, _seed_approved_plan, client, db  # noqa: F401
 
-PASSWORD = "Vnc5ecrt"
+# Generated per run: never a hardcoded literal (secret scanners flag those).
+PASSWORD = secrets.token_hex(4)
 
 
 async def _row(run_id: str) -> RunOrm:
