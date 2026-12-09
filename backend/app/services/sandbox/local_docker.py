@@ -102,12 +102,10 @@ class LocalDockerRunner(SandboxRunner):
         return SandboxHandle(
             sandbox_id=sandbox_id,
             api_url=f"http://localhost:{agent_port}",
-            # Only the run's owner can read live_view_url (runs are scoped),
-            # so the per-sandbox VNC password rides along for autoconnect.
-            live_view_url=(
-                f"http://localhost:{novnc_port}/vnc.html"
-                f"?autoconnect=1&password={vnc_password}"
-            ),
+            # The password is NOT part of the URL: live_view_url is persisted
+            # on the Run. It travels separately and is stored encrypted.
+            live_view_url=f"http://localhost:{novnc_port}/vnc.html?autoconnect=1",
+            live_view_password=vnc_password,
             runner_kind=self.runner_kind,
             metadata={
                 "container_id": container_id,

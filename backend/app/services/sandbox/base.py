@@ -31,7 +31,12 @@ class SandboxHandle:
     All providers fill these:
         sandbox_id       provider-internal identifier
         api_url          where to POST plans (the agent's HTTP endpoint)
-        live_view_url    where the dashboard streams the desktop from
+        live_view_url    where the dashboard streams the desktop from. Never
+                         carries a password: it is persisted on the Run.
+        live_view_password  VNC password for the live view, if the runner
+                         sets one. The backend stores it Fernet-encrypted
+                         and only re-attaches it for the owner while the
+                         run is live (services/live_view.py).
 
     Provider-specific bits go in `metadata` - never inspected outside
     the runner that created the handle.
@@ -41,6 +46,7 @@ class SandboxHandle:
     live_view_url: str
     runner_kind: str
     metadata: dict[str, Any] = field(default_factory=dict)
+    live_view_password: str | None = None
 
 
 @dataclass

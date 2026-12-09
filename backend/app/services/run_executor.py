@@ -34,6 +34,7 @@ from app.core.budget import estimate_cost, get_budget_tracker
 from app.db.base import get_sessionmaker
 from app.schemas.plan import Plan
 from app.schemas.run import Run, RunStatus, StepExecution
+from app.services import live_view
 from app.services.memory.integration import prime_steps, reflect_after_run
 from app.services.run_repo import get_repository
 from app.services.sandbox import SpawnConfig, get_sandbox_runner
@@ -248,9 +249,11 @@ async def execute_run(
             handle = await runner.spawn(config)
 
             run.sandbox_id = handle.sandbox_id
-            run.live_view_url = handle.live_view_url
+            run.live_view_url = handle.live_view_url   # never carries the password
             run.started_at = datetime.utcnow()
             await repo.save_run(run, user_id=user_id)
+            # VNC password: encrypted at rest, outside the Run payload.
+            await live_view.store_password(run.id, getattr(handle, "live_view_password", None))
 
             if not await runner.wait_healthy(handle, timeout_seconds=60):
                 logs = await runner.get_logs(handle)
@@ -311,6 +314,8 @@ async def execute_run(
             run.finished_at = datetime.utcnow()
         finally:
             await repo.save_run(run, user_id=user_id)
+            # The sandbox is going away: its live-view password is now useless.
+            await live_view.clear_password(run.id)
             if handle is not None:
                 try:
                     await runner.teardown(handle)

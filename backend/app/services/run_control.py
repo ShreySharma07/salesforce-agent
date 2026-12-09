@@ -22,6 +22,7 @@ from typing import Any
 from fastapi import BackgroundTasks
 
 from app.schemas.run import HumanIntervention, Run, RunStatus, RunTrigger
+from app.services.live_view import clear_password
 from app.services.run_repo import get_repository
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ async def fail_orphaned_runs() -> int:
         )
         run.finished_at = datetime.utcnow()
         await repo.save_run(run)
+        await clear_password(run.id)
         closed += 1
     return closed
 
@@ -86,6 +88,7 @@ async def cancel_run(run: Run, *, user_id: str) -> Run | None:
     run.finished_at = datetime.utcnow()
     run.error = run.error or "canceled by user"
     await get_repository().save_run(run, user_id=user_id)
+    await clear_password(run.id)
     log.info("run %s canceled by %s", run.id, user_id)
     return run
 

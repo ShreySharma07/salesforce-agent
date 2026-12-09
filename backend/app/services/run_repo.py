@@ -52,6 +52,12 @@ class Repository(ABC):
     @abstractmethod
     async def list_runs(self, automation_id: str | None = None, *, user_id: str | None = None) -> list[Run]: ...
 
+    # Live-view secret: Fernet ciphertext kept outside the Run payload.
+    @abstractmethod
+    async def set_live_view_secret(self, run_id: str, ciphertext: bytes | None) -> None: ...
+    @abstractmethod
+    async def get_live_view_secret(self, run_id: str) -> bytes | None: ...
+
 
 def _json(obj) -> dict:
     """Serialize a Pydantic model to a JSON-safe dict for the payload column."""
@@ -215,6 +221,22 @@ class SqlRepo(Repository):
                 stmt = stmt.where(RunOrm.user_id == user_id)
             result = await session.execute(stmt)
             return [Run.model_validate(r.payload) for r in result.scalars().all()]
+
+
+    async def set_live_view_secret(self, run_id: str, ciphertext: bytes | None) -> None:
+        """INTERNAL: store (or clear, with None) a run's encrypted live-view secret."""
+        async with get_sessionmaker()() as session:
+            row = await session.get(RunOrm, run_id)
+            if row is None:
+                return
+            row.live_view_secret = ciphertext
+            await session.commit()
+
+    async def get_live_view_secret(self, run_id: str) -> bytes | None:
+        """INTERNAL: callers must already have checked the caller owns the run."""
+        async with get_sessionmaker()() as session:
+            row = await session.get(RunOrm, run_id)
+            return row.live_view_secret if row is not None else None
 
 
 _repo: SqlRepo | None = None

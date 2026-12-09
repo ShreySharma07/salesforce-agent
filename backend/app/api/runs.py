@@ -32,11 +32,16 @@ async def list_runs(automation_id: str | None = None,
 
 @router.get("/{run_id}", response_model=Run)
 async def get_run(run_id: str, repo: ScopedRepo = Depends(get_scoped_repo_dep)):
-    """Fetch one run (full payload incl. reasoning traces); 404 unless owned by the caller."""
+    """Fetch one run (full payload incl. reasoning traces); 404 unless owned by the caller.
+
+    While the run is live, its live_view_url carries the decrypted VNC
+    password so the owner's dashboard can autoconnect. It is never stored
+    that way, and the list endpoint never includes it."""
+    from app.services.live_view import with_password
     run = await repo.get_run(run_id)
     if run is None:
         raise HTTPException(404, f"run {run_id} not found")
-    return run
+    return await with_password(run)
 
 
 @router.post("/{run_id}/cancel", response_model=Run)
